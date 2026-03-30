@@ -29,5 +29,9 @@ bin/
 ### Maven ###
 target/
 
+### Proprietary JARs (not for version control) ###
+*.jar
+!src/**/*.jar
+
 ### Mac OS ###
 .DS_Store
