@@ -1,0 +1,235 @@
+{
+  "service-identifier": "SAPHanaAccountCollector",
+  "version": "1.0.0",
+  "collectorType": "ACCOUNT",
+  "class": "com.pointbluetech.ig.collector.saphana.CollectionService",
+  "allow-connection-test": true,
+  "service-parms": [
+    {
+      "data_source_connection_parm": false,
+      "name": "server",
+      "display-name": "Host",
+      "description": "IP or DNS address of SAP HANA Server",
+      "data-type": "string",
+      "required": true
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "port",
+      "display-name": "Port",
+      "description": "SAP HANA SQL Port Number (default: 30015 for instance 00)",
+      "data-type": "numeric",
+      "required": true,
+      "default-value": 30015
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "database-name",
+      "display-name": "Database Name",
+      "description": "Tenant database name (leave empty for SYSTEMDB)",
+      "data-type": "string",
+      "required": false,
+      "default-value": ""
+    },
+    {
+      "data_source_connection_parm": true,
+      "name": "user",
+      "display-name": "User Name",
+      "description": "SAP HANA database user with DATA ADMIN or CATALOG READ privilege",
+      "data-type": "string",
+      "required": true,
+      "credential-type": "user",
+      "credential-position": 0
+    },
+    {
+      "data_source_connection_parm": true,
+      "name": "password",
+      "display-name": "Password",
+      "description": "Password",
+      "data-type": "password",
+      "required": true,
+      "pwd_parms": "[\"server\",\"port\"]",
+      "credential-type": "password",
+      "credential-position": 0
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "use-ssl",
+      "display-name": "Use SSL/TLS",
+      "description": "Enable encrypted connection to SAP HANA",
+      "data-type": "numeric",
+      "default-value": 1,
+      "required": true,
+      "options": [
+        {
+          "value": 1,
+          "display-name": "Yes"
+        },
+        {
+          "value": 0,
+          "display-name": "No"
+        }
+      ]
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "security-certificate",
+      "display-name": "Server Certificate",
+      "description": "Base-64 encoded certificate from SAP HANA Server",
+      "data-type": "string",
+      "required": false,
+      "certificate-parm": true,
+      "conn-parms": "[\"server\",\"port\"]",
+      "default-value": ""
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "trust-all-certs",
+      "display-name": "Trust All Certificates",
+      "description": "Skip certificate validation (not recommended for production)",
+      "data-type": "numeric",
+      "default-value": 0,
+      "required": false,
+      "options": [
+        {
+          "value": 1,
+          "display-name": "Yes"
+        },
+        {
+          "value": 0,
+          "display-name": "No"
+        }
+      ]
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "chunk-request-ttl",
+      "display-name": "Batch Collection Session Timeout Value",
+      "description": "Number of seconds of idle time before a batched collection session is terminated",
+      "data-type": "numeric",
+      "required": true,
+      "default-value": 60
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "page-size-limit",
+      "display-name": "Batch Size Limit",
+      "description": "Maximum Paged Response Size",
+      "data-type": "numeric",
+      "required": true,
+      "default-value": 500
+    },
+    {
+      "data_source_connection_parm": false,
+      "name": "read-timeout-secs",
+      "display-name": "Query Timeout Value",
+      "description": "Number of seconds before a database query is terminated",
+      "data-type": "numeric",
+      "required": true,
+      "default-value": 600
+    }
+  ],
+  "ecma-scripts": [],
+  "views": [
+    {
+      "name": "account",
+      "display-name": "SAP HANA Account",
+      "allow-collection-test": true,
+      "collection-required": true,
+      "collect": true,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "display-name": "SAP HANA Account Collection",
+          "description": "Collect SAP HANA user accounts",
+          "data-type": "string",
+          "required": true,
+          "default-value": "Account",
+          "hidden": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          {
+            "view-name": "accountId",
+            "app-name": "USER_NAME",
+            "required": true,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "name",
+            "app-name": "USER_NAME",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "userId",
+            "app-name": "USER_ID",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "disabled",
+            "app-name": "USER_DEACTIVATED",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "description",
+            "app-name": "CREATOR",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "createTime",
+            "app-name": "CREATE_TIME",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "lastLogin",
+            "app-name": "LAST_SUCCESSFUL_CONNECT",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "deactivationTime",
+            "app-name": "DEACTIVATION_TIME",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "passwordChangeTime",
+            "app-name": "PASSWORD_CHANGE_TIME",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "samlEnabled",
+            "app-name": "IS_SAML_ENABLED",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          },
+          {
+            "view-name": "kerberosEnabled",
+            "app-name": "IS_KERBEROS_ENABLED",
+            "required": false,
+            "read-only": true,
+            "hidden": false
+          }
+        ]
+      }
+    }
+  ]
+}
