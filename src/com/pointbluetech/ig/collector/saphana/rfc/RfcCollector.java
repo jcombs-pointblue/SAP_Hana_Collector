@@ -111,6 +111,27 @@ public class RfcCollector {
                 case "ACTIVITYGROUP_HIERARCHY":
                     m_cachedResults = collectActivityGroupHierarchy();
                     break;
+                case "PROFILE":
+                    m_cachedResults = collectProfiles();
+                    break;
+                case "PROFILE_ASSIGNMENT":
+                    m_cachedResults = collectProfileAssignments();
+                    break;
+                case "PROFILE_HIERARCHY":
+                    m_cachedResults = collectProfileHierarchy();
+                    break;
+                case "TCODE":
+                    m_cachedResults = collectTCodes();
+                    break;
+                case "TCODE_HIERARCHY":
+                    m_cachedResults = collectTCodeHierarchy();
+                    break;
+                case "GROUP":
+                    m_cachedResults = collectUserGroups();
+                    break;
+                case "GROUP_ASSIGNMENT":
+                    m_cachedResults = collectUserGroupAssignments();
+                    break;
                 default:
                     throw new DaaSException("Unknown search-class: " + searchClass, CommonImpl.TYPE_INVALID_REQUEST);
             }
@@ -314,6 +335,256 @@ public class RfcCollector {
             }
         } catch (JSONException e) {
             throw new DaaSException("Error building hierarchy JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    // ---- Profile Collection ----
+
+    private JSONArray collectProfiles() throws DaaSException {
+        // Use BAPI_HELPVALUES_GET to get active single profiles
+        // Then read UST10C for composite profile relationships
+        List<Map<String, String>> profiles = RfcTableReader.readTable(
+                m_connMgr, "USR10", null, 0, 0,
+                "PROFN", "AKTPS");
+
+        // Read composite profile relationships to identify composite profiles
+        List<Map<String, String>> composites = RfcTableReader.readTable(
+                m_connMgr, "UST10C", null, 0, 0,
+                "PROFN", "SUBPROF", "AKTPS");
+
+        java.util.Set<String> compositeNames = new java.util.HashSet<>();
+        for (Map<String, String> comp : composites) {
+            String profn = comp.get("PROFN");
+            if (profn != null) compositeNames.add(profn);
+        }
+
+        // Read profile descriptions
+        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
+        List<Map<String, String>> texts = RfcTableReader.readTable(
+                m_connMgr, "USR10", langFilter, 0, 0,
+                "PROFN", "PTEXT");
+
+        java.util.Map<String, String> textMap = new java.util.HashMap<>();
+        for (Map<String, String> t : texts) {
+            String profn = t.get("PROFN");
+            String ptext = t.get("PTEXT");
+            if (profn != null && ptext != null) textMap.put(profn, ptext);
+        }
+
+        JSONArray results = new JSONArray();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        try {
+            for (Map<String, String> profile : profiles) {
+                String profn = profile.get("PROFN");
+                if (profn == null || profn.isEmpty() || seen.contains(profn)) continue;
+
+                String aktps = profile.get("AKTPS");
+                if (aktps != null && !"A".equals(aktps)) continue; // Only active profiles
+
+                seen.add(profn);
+                JSONObject obj = new JSONObject();
+                obj.put("permissionId", profn);
+                obj.put("name", profn);
+                String desc = textMap.get(profn);
+                if (desc != null) obj.put("description", desc);
+                obj.put("provAttribute", "PROFILES");
+                obj.put("assignable", true);
+                obj.put("type", compositeNames.contains(profn) ? "Composite Profile" : "Single Profile");
+                results.put(obj);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building profile JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    private JSONArray collectProfileAssignments() throws DaaSException {
+        // UST04 table maps users to profiles
+        List<Map<String, String>> rows = RfcTableReader.readTable(
+                m_connMgr, "UST04", null, 0, 0,
+                "BNAME", "PROFN");
+
+        // Deduplicate users then get their PROFILES via BAPI_USER_GET_DETAIL
+        java.util.Set<String> userSet = new java.util.LinkedHashSet<>();
+        for (Map<String, String> row : rows) {
+            String bname = row.get("BNAME");
+            if (bname != null && !bname.isEmpty()) userSet.add(bname);
+        }
+
+        JSONArray results = new JSONArray();
+        try {
+            for (String username : userSet) {
+                List<JSONObject> profileAssignments = BapiUserReader.getUserProfiles(m_connMgr, username);
+                for (JSONObject assignment : profileAssignments) {
+                    results.put(assignment);
+                }
+            }
+        } catch (DaaSException e) {
+            throw new DaaSException("Error collecting profile assignments: " + e.getMessage());
+        }
+        return results;
+    }
+
+    private JSONArray collectProfileHierarchy() throws DaaSException {
+        // UST10C maps composite profiles to sub-profiles
+        List<Map<String, String>> rows = RfcTableReader.readTable(
+                m_connMgr, "UST10C", null, 0, 0,
+                "PROFN", "SUBPROF", "AKTPS");
+
+        JSONArray results = new JSONArray();
+        try {
+            for (Map<String, String> row : rows) {
+                String parent = row.get("PROFN");
+                String child = row.get("SUBPROF");
+                String aktps = row.get("AKTPS");
+                if (parent == null || child == null) continue;
+                if (aktps != null && !"A".equals(aktps)) continue; // Only active
+
+                JSONObject mapping = new JSONObject();
+                mapping.put("permissionId", parent);
+                mapping.put("childPermissionId", child);
+                results.put(mapping);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building profile hierarchy JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    // ---- Transaction Code Collection ----
+
+    private JSONArray collectTCodes() throws DaaSException {
+        // AGR_TCODES maps roles to transaction codes
+        List<Map<String, String>> rows = RfcTableReader.readTable(
+                m_connMgr, "AGR_TCODES", null, 0, 0,
+                "AGR_NAME", "TCODE");
+
+        // Get TCode descriptions from TSTCT
+        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
+        List<Map<String, String>> texts = RfcTableReader.readTable(
+                m_connMgr, "TSTCT", langFilter, 0, 0,
+                "TCODE", "TTEXT");
+
+        java.util.Map<String, String> textMap = new java.util.HashMap<>();
+        for (Map<String, String> t : texts) {
+            String tcode = t.get("TCODE");
+            String ttext = t.get("TTEXT");
+            if (tcode != null && ttext != null) textMap.put(tcode, ttext);
+        }
+
+        // Deduplicate TCodes
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        JSONArray results = new JSONArray();
+        try {
+            for (Map<String, String> row : rows) {
+                String tcode = row.get("TCODE");
+                if (tcode == null || tcode.isEmpty() || seen.contains(tcode)) continue;
+                seen.add(tcode);
+
+                JSONObject obj = new JSONObject();
+                obj.put("permissionId", tcode);
+                obj.put("name", tcode);
+                String desc = textMap.get(tcode);
+                if (desc != null) obj.put("description", desc);
+                obj.put("type", "TCODE");
+                obj.put("assignable", false);
+                results.put(obj);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building TCode JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    private JSONArray collectTCodeHierarchy() throws DaaSException {
+        // AGR_TCODES: parent is the role (AGR_NAME), child is the TCode
+        List<Map<String, String>> rows = RfcTableReader.readTable(
+                m_connMgr, "AGR_TCODES", null, 0, 0,
+                "AGR_NAME", "TCODE");
+
+        JSONArray results = new JSONArray();
+        try {
+            for (Map<String, String> row : rows) {
+                String parent = row.get("AGR_NAME");
+                String child = row.get("TCODE");
+                if (parent == null || child == null) continue;
+
+                JSONObject mapping = new JSONObject();
+                mapping.put("parentPermissionId", parent);
+                mapping.put("childPermissionId", child);
+                results.put(mapping);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building TCode hierarchy JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    // ---- User Group Collection ----
+
+    private JSONArray collectUserGroups() throws DaaSException {
+        // USGRP table contains user group definitions
+        List<Map<String, String>> groups = RfcTableReader.readTable(
+                m_connMgr, "USGRP", null, 0, 0,
+                "USERGROUP");
+
+        // USGRPT contains group descriptions
+        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
+        List<Map<String, String>> texts = RfcTableReader.readTable(
+                m_connMgr, "USGRPT", langFilter, 0, 0,
+                "USERGROUP", "TEXT");
+
+        java.util.Map<String, String> textMap = new java.util.HashMap<>();
+        for (Map<String, String> t : texts) {
+            String grp = t.get("USERGROUP");
+            String text = t.get("TEXT");
+            if (grp != null && text != null) textMap.put(grp, text);
+        }
+
+        JSONArray results = new JSONArray();
+        try {
+            for (Map<String, String> group : groups) {
+                String grpName = group.get("USERGROUP");
+                if (grpName == null || grpName.isEmpty()) continue;
+
+                JSONObject obj = new JSONObject();
+                obj.put("permissionId", grpName);
+                obj.put("name", grpName);
+                String desc = textMap.get(grpName);
+                if (desc != null) obj.put("description", desc);
+                obj.put("provAttribute", "GROUPS:USERGROUP");
+                obj.put("assignable", true);
+                obj.put("type", "User Group");
+                results.put(obj);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building user group JSON: " + e.getMessage());
+        }
+        return results;
+    }
+
+    private JSONArray collectUserGroupAssignments() throws DaaSException {
+        // USGRP_USER maps user groups to users
+        List<Map<String, String>> rows = RfcTableReader.readTable(
+                m_connMgr, "USGRP_USER", null, 0, 0,
+                "USERGROUP", "BNAME");
+
+        JSONArray results = new JSONArray();
+        try {
+            for (Map<String, String> row : rows) {
+                String grp = row.get("USERGROUP");
+                String user = row.get("BNAME");
+                if (grp == null || user == null || user.isEmpty()) continue;
+
+                JSONObject assignment = new JSONObject();
+                assignment.put("holderLink", user);
+                assignment.put("permissionId", grp);
+                assignment.put("revocable", true);
+                results.put(assignment);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building group assignment JSON: " + e.getMessage());
         }
         return results;
     }

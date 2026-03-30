@@ -439,6 +439,179 @@
           }
         ]
       }
+    },
+    {
+      "name": "profile_permission",
+      "display-name": "SAP Profile",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "PROFILE",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "permissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "name", "app-name": "name", "required": false, "read-only": true },
+          { "view-name": "description", "app-name": "description", "required": false, "read-only": true },
+          { "view-name": "provAttribute", "app-name": "provAttribute", "required": false, "read-only": true },
+          { "view-name": "assignable", "app-name": "assignable", "required": false, "read-only": true },
+          { "view-name": "type", "app-name": "type", "required": false, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "profile_to_holders",
+      "display-name": "Profile to Users Mapping",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "PROFILE_ASSIGNMENT",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "permissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "holderLink", "app-name": "holderLink", "required": true, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "profile_hierarchy_to_child",
+      "display-name": "Profile Hierarchy (Parent to Child)",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "PROFILE_HIERARCHY",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "parentPermissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "childPermissionId", "app-name": "childPermissionId", "required": true, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "tcode_permission",
+      "display-name": "SAP Transaction Code",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "TCODE",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "permissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "name", "app-name": "name", "required": false, "read-only": true },
+          { "view-name": "description", "app-name": "description", "required": false, "read-only": true },
+          { "view-name": "type", "app-name": "type", "required": false, "read-only": true },
+          { "view-name": "assignable", "app-name": "assignable", "required": false, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "tcode_hierarchy_to_child",
+      "display-name": "TCode Hierarchy (Role to TCode)",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "TCODE_HIERARCHY",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "parentPermissionId", "app-name": "parentPermissionId", "required": true, "read-only": true },
+          { "view-name": "childPermissionId", "app-name": "childPermissionId", "required": true, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "group_permission",
+      "display-name": "SAP User Group",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "GROUP",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "permissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "name", "app-name": "name", "required": false, "read-only": true },
+          { "view-name": "description", "app-name": "description", "required": false, "read-only": true },
+          { "view-name": "provAttribute", "app-name": "provAttribute", "required": false, "read-only": true },
+          { "view-name": "assignable", "app-name": "assignable", "required": false, "read-only": true },
+          { "view-name": "type", "app-name": "type", "required": false, "read-only": true }
+        ]
+      }
+    },
+    {
+      "name": "group_to_holders",
+      "display-name": "User Group to Users Mapping",
+      "allow-collection-test": true,
+      "collection-required": false,
+      "collect": false,
+      "view-parms": [
+        {
+          "name": "search-class",
+          "default-value": "GROUP_ASSIGNMENT",
+          "hidden": true,
+          "data-type": "string",
+          "required": true
+        }
+      ],
+      "input-transforms": [],
+      "schema-map-filter": {
+        "generic-map": [
+          { "view-name": "permissionId", "app-name": "permissionId", "required": true, "read-only": true },
+          { "view-name": "holderLink", "app-name": "holderLink", "required": true, "read-only": true },
+          { "view-name": "revocable", "app-name": "revocable", "required": false, "read-only": true }
+        ]
+      }
     }
   ]
 }

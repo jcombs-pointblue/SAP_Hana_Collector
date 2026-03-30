@@ -95,17 +95,40 @@ public class BapiUserReader {
             com.sap.conn.jco.JCoStructure logonData = exportParams.getStructure("LOGONDATA");
             user.put("GLTGV", logonData.getString("GLTGV")); // Valid from
             user.put("GLTGB", logonData.getString("GLTGB")); // Valid to
-            user.put("USTYP", logonData.getString("USTYP")); // User type
+            String ustyp = logonData.getString("USTYP");
+            user.put("USTYP", ustyp);
+            user.put("userTypeName", mapUserType(ustyp));
+
+            // DEFAULTS structure
+            com.sap.conn.jco.JCoStructure defaults = exportParams.getStructure("DEFAULTS");
+            user.put("LANGU", defaults.getString("LANGU"));
 
             // ISLOCKED structure
             com.sap.conn.jco.JCoStructure isLocked = exportParams.getStructure("ISLOCKED");
             String lockStatus = isLocked.getString("LOCAL_LOCK") + isLocked.getString("GLOB_LOCK");
             user.put("LOCKED", lockStatus.contains("L") ? "TRUE" : "FALSE");
 
+            // Check if privileged (non-dialog user type)
+            user.put("privileged", !"A".equals(ustyp) ? "true" : "false");
+
             // LASTMODIFIED structure
             com.sap.conn.jco.JCoStructure lastMod = exportParams.getStructure("LASTMODIFIED");
             user.put("MODDATE", lastMod.getString("MODDATE"));
             user.put("MODTIME", lastMod.getString("MODTIME"));
+
+            // Phone numbers from ADDTEL table
+            JCoTable addTel = function.getTableParameterList().getTable("ADDTEL");
+            for (int i = 0; i < addTel.getNumRows(); i++) {
+                addTel.setRow(i);
+                String rUser = addTel.getString("R_3_USER");
+                String consnr = addTel.getString("CONSNR");
+                String telNumber = addTel.getString("TELEPHONE");
+                if ("3".equals(consnr)) {
+                    user.put("mobilePhone", telNumber);
+                } else if ("1".equals(consnr)) {
+                    user.put("officePhone", telNumber);
+                }
+            }
 
             return user;
         } catch (JSONException e) {
@@ -146,6 +169,46 @@ public class BapiUserReader {
         }
 
         return assignments;
+    }
+
+    /**
+     * Get profile assignments for a specific user via BAPI_USER_GET_DETAIL.
+     */
+    public static List<JSONObject> getUserProfiles(JCoConnectionManager connMgr, String username) throws DaaSException {
+        JCoFunction function = connMgr.createFunction("BAPI_USER_GET_DETAIL");
+        function.getImportParameterList().setValue("USERNAME", username);
+
+        connMgr.execute(function);
+
+        JCoTable profTable = function.getTableParameterList().getTable("PROFILES");
+
+        List<JSONObject> assignments = new ArrayList<>();
+        try {
+            for (int i = 0; i < profTable.getNumRows(); i++) {
+                profTable.setRow(i);
+                JSONObject assignment = new JSONObject();
+                assignment.put("holderLink", username);
+                assignment.put("permissionId", profTable.getString("BAPIPROF"));
+                assignment.put("profType", profTable.getString("BAPIPTEXT"));
+                assignments.add(assignment);
+            }
+        } catch (JSONException e) {
+            throw new DaaSException("Error building profile assignment JSON for " + username + ": " + e.getMessage());
+        }
+
+        return assignments;
+    }
+
+    private static String mapUserType(String ustyp) {
+        if (ustyp == null) return "Unknown User Type";
+        switch (ustyp) {
+            case "A": return "Dialog User";
+            case "B": return "System User";
+            case "C": return "Communication User";
+            case "L": return "Reference User (No Logon)";
+            case "S": return "Service User";
+            default: return "Unknown User Type";
+        }
     }
 
     private static void checkBapiReturn(JCoTable returnTable, String functionName) throws DaaSException {

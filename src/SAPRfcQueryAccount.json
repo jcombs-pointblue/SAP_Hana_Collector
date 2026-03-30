@@ -283,6 +283,48 @@
             "app-name": "GLTGB",
             "required": false,
             "read-only": true
+          },
+          {
+            "view-name": "userTypeName",
+            "app-name": "userTypeName",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "privileged",
+            "app-name": "privileged",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "description",
+            "app-name": "FUNCTION",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "language",
+            "app-name": "LANGU",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "mobilePhone",
+            "app-name": "mobilePhone",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "officePhone",
+            "app-name": "officePhone",
+            "required": false,
+            "read-only": true
+          },
+          {
+            "view-name": "modifiedDate",
+            "app-name": "MODDATE",
+            "required": false,
+            "read-only": true
           }
         ]
       }
