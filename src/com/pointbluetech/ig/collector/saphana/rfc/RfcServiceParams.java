@@ -50,7 +50,8 @@ public class RfcServiceParams {
     public RfcServiceParams(JSONObject jsonRequest) throws DaaSException {
         LOGGER.debug("RfcServiceParams: " + jsonRequest.toString());
 
-        this.searchClass = CommonImpl.validateServiceParamString(jsonRequest, SEARCH_CLASS);
+        // search-class comes from view-parms at collection time, not from service-parms
+        this.searchClass = CommonImpl.getServiceParamString(jsonRequest, SEARCH_CLASS, null);
         LOGGER.debug("searchClass: " + searchClass);
 
         this.client = CommonImpl.validateServiceParamInt(jsonRequest, CLIENT_PARAM).intValue();
