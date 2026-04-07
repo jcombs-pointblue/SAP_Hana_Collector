@@ -1,0 +1,24 @@
+<component name="ArtifactManager">
+  <artifact name="sap-hana-collector:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/sap_hana_collector_jar</output-path>
+    <root id="root">
+      <element id="archive" name="sap-hana-collector.jar">
+        <element id="directory" name="META-INF">
+          <element id="file-copy" path="$PROJECT_DIR$/META-INF/MANIFEST.MF" />
+        </element>
+        <element id="module-output" name="sap-hana-collector" />
+      </element>
+      <element id="library" level="module" name="Maven: com.novell.nds.dirxml:jco3environment:4.5.0" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.netiq:logging-common:1.4.2-57" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.novell:XDS:4.8.0.0" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.sap.conn.jco:sapjco3:3.1" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.novell:dirxml-misc:1.0" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.google.code.findbugs:jsr305:3.0.2" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.netiq.daas:DaaS-SDKServer:1.0" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: org.codehaus.jettison:jettison:1.3.7" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: org.slf4j:slf4j-api:1.7.22" module-name="sap-hana-collector" />
+      <element id="library" level="module" name="Maven: com.novell:ldap:1.0" module-name="sap-hana-collector" />
+      <element id="library" level="project" name="Maven: com.sap.cloud.db.jdbc:ngdbc:2.28.6" />
+    </root>
+  </artifact>
+</component>

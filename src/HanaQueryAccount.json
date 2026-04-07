@@ -187,43 +187,8 @@
             "hidden": false
           },
           {
-            "view-name": "createTime",
-            "app-name": "CREATE_TIME",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
             "view-name": "lastLogin",
             "app-name": "LAST_SUCCESSFUL_CONNECT",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "deactivationTime",
-            "app-name": "DEACTIVATION_TIME",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "passwordChangeTime",
-            "app-name": "PASSWORD_CHANGE_TIME",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "samlEnabled",
-            "app-name": "IS_SAML_ENABLED",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "kerberosEnabled",
-            "app-name": "IS_KERBEROS_ENABLED",
             "required": false,
             "read-only": true,
             "hidden": false

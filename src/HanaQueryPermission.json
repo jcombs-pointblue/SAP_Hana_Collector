@@ -166,36 +166,8 @@
             "hidden": false
           },
           {
-            "view-name": "roleId",
-            "app-name": "ROLE_ID",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "roleMode",
-            "app-name": "ROLE_MODE",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
             "view-name": "description",
             "app-name": "CREATOR",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "createTime",
-            "app-name": "CREATE_TIME",
-            "required": false,
-            "read-only": true,
-            "hidden": false
-          },
-          {
-            "view-name": "isCompositeRole",
-            "app-name": "IS_COMPOSITE_ROLE",
             "required": false,
             "read-only": true,
             "hidden": false

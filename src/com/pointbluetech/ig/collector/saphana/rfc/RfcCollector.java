@@ -71,7 +71,7 @@ public class RfcCollector {
 
     public JSONArray getChunkResults(JSONObject jsonRequest) throws DaaSException {
         if (m_cachedResults == null) {
-            fetchAllResults();
+            fetchAllResults(jsonRequest);
         }
         return getNextPage();
     }
@@ -86,16 +86,37 @@ public class RfcCollector {
         m_password = password;
     }
 
-    private void fetchAllResults() throws DaaSException {
+    private void fetchAllResults(JSONObject jsonRequest) throws DaaSException {
         String searchClass = m_serviceParams.getSearchClass();
-        LOGGER.debug("Fetching results for search-class: " + searchClass);
+
+        // The stock SAP UM template sends "US" as search-class with a separate "account" param
+        // Check for the "account" param to detect account collection
+        String accountParam = jsonRequest.optString("account", "");
+        String assignmentParam = jsonRequest.optString("assignment", "");
+        String hierarchyParam = jsonRequest.optString("hierarchy", "");
+
+        // Determine the effective operation
+        String operation = searchClass;
+        if ("US".equals(searchClass) || "ACCOUNT".equals(accountParam)) {
+            operation = "US_ACCOUNT";
+        } else if (!assignmentParam.isEmpty()) {
+            operation = searchClass + "_ASSIGNMENT";
+        } else if (!hierarchyParam.isEmpty()) {
+            operation = searchClass + "_HIERARCHY";
+        }
+
+        LOGGER.debug("Fetching results for search-class: " + searchClass +
+                ", account: " + accountParam +
+                ", assignment: " + assignmentParam +
+                ", hierarchy: " + hierarchyParam +
+                ", effective operation: " + operation);
 
         m_connMgr = new JCoConnectionManager(
                 m_serviceParams.buildJCoProperties(m_user, m_password));
         m_connMgr.connect();
 
         try {
-            switch (searchClass) {
+            switch (operation) {
                 case "US_ACCOUNT":
                     m_cachedResults = collectAccounts(false);
                     break;
@@ -133,7 +154,7 @@ public class RfcCollector {
                     m_cachedResults = collectUserGroupAssignments();
                     break;
                 default:
-                    throw new DaaSException("Unknown search-class: " + searchClass, CommonImpl.TYPE_INVALID_REQUEST);
+                    throw new DaaSException("Unknown search-class/operation: " + operation, CommonImpl.TYPE_INVALID_REQUEST);
             }
 
             LOGGER.debug("Total results fetched: " + m_cachedResults.length());
@@ -235,9 +256,9 @@ public class RfcCollector {
      * Fallback: BAPI_USER_GET_DETAIL per user if RFC_READ_TABLE fails.
      */
     private JSONArray collectActivityGroupAssignments() throws DaaSException {
-        String mode = m_serviceParams.getAssignmentMode();
+        int mode = m_serviceParams.getAssignmentMode();
 
-        if ("bapi_per_user".equals(mode)) {
+        if (mode == 1) {
             LOGGER.debug("Using BAPI_USER_GET_DETAIL per-user mode for assignments");
             return collectAssignmentsViaBapi();
         }

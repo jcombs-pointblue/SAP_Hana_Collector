@@ -1,0 +1,286 @@
+{
+    "service-identifier": "SAPUMAccountTemplate",
+    "class": "com.netiq.daas.nativesapumservice.NativeSAPUMService",
+    "collectorType": "ACCOUNT",
+    "version": "4.2.0",
+    "allow-connection-test": true,
+    "allow-collection-test": true,
+    "service-parms": [{
+        "data_source_connection_parm": false,
+        "name": "use_bridge_connector",
+        "display-name": "Use Cloud Bridge connector?",
+        "description": "Select 'No' if the collector will connect directly to the SAP User Management system.  Select 'Yes' if the collector will access SAP User Management via the Cloud Bridge.",
+        "data-type": "numeric",
+        "default-value": 0,
+        "required": true,
+        "options": [{
+            "value": 1,
+            "display-name": "Yes"
+        }, {
+            "value": 0,
+            "display-name": "No"
+        }]
+    }, {
+        "conditional_param": {
+            "use_bridge_connector": 1
+        },
+        "data_source_connection_parm": false,
+        "name": "data_source_conn_id",
+        "display-name": "Select a Cloud Bridge Data Source Connection",
+        "description": "Choose the Cloud Bridge Data Source Connection that provides connectivity for this collector",
+        "data-type": "numeric",
+        "default-value": 0,
+        "required": true,
+        "options": [{
+            "value": 0,
+            "display-name": "(Select a Data Source)"
+        }]
+    }, {
+        "data_source_connection_parm": false,
+        "name": "connection_type",
+        "display-name": "SAP Connection Type",
+        "description": "Select 'Application Server' if the driver directly connect to one SAP Application Server.  Select 'Message Server' if the driver is utilizing the load balancing feature of SAP.",
+        "data-type": "string",
+        "default_value": "APPServer",
+        "required": true,
+        "options": [{
+            "value": "APPServer",
+            "display-name": "Application Server"
+        }, {
+            "value": "MSGServer",
+            "display-name": "Message Server"
+        }]
+    }, {
+        "conditional_param": {
+            "connection_type": "APPServer"
+        },
+        "data_source_connection_parm": false,
+        "name": "app-server",
+        "display-name": "Application Server Host",
+        "description": "IP or DNS address of SAP Application Server",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "connection_type": "APPServer"
+        },
+        "data_source_connection_parm": false,
+        "name": "instance",
+        "display-name": "System Number",
+        "description": "2-digit SAP System Number",
+        "data-type": "numeric",
+        "required": true
+    }, {
+        "conditional_param": {
+            "connection_type": "MSGServer"
+        },
+        "data_source_connection_parm": false,
+        "name": "logon-group",
+        "display-name": "Logon Group",
+        "description": "Logon Group Name for Message Server",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "connection_type": "MSGServer"
+        },
+        "data_source_connection_parm": false,
+        "name": "system-id",
+        "display-name": "System ID",
+        "description": "System Identifier",
+        "data-type": "string",
+        "required": true
+    }, {
+        "data_source_connection_parm": false,
+        "name": "client",
+        "display-name": "Client Number",
+        "description": "3-digit SAP Client Number",
+        "data-type": "numeric",
+        "required": true
+    }, {
+        "data_source_connection_parm": false,
+        "name": "language-code",
+        "display-name": "Language Code",
+        "description": "2-character Language Code",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "use_bridge_connector": 0
+        },
+        "data_source_connection_parm": true,
+        "name": "user",
+        "display-name": "User Name",
+        "description": "User name used to connect to SAP Application Server",
+        "data-type": "string",
+        "required": true,
+        "credential-type": "user",
+        "credential-position": 0
+    }, {
+        "conditional_param": {
+            "use_bridge_connector": 0
+        },
+        "data_source_connection_parm": true,
+        "name": "password",
+        "display-name": "Password",
+        "description": "Password",
+        "data-type": "password",
+        "required": true,
+        "pwd_parms": "[\"app-server\",\"app-server\",\"instance\",\"logon-group\",\"system-id\"]",
+        "credential-type": "password",
+        "credential-position": 0
+    }, {
+        "data_source_connection_parm": false,
+        "name": "use_snc",
+        "display-name": "Use SNC?",
+        "description": "Select 'Yes' if you wish to configure SNC security on the connection. Select 'no' if you do not.",
+        "data-type": "numeric",
+        "default-value": 0,
+        "required": true,
+        "options": [{
+            "value": 1,
+            "display-name": "Yes"
+        }, {
+            "value": 0,
+            "display-name": "No"
+        }]
+    }, {
+        "conditional_param": {
+            "use_snc": 1
+        },
+        "data_source_connection_parm": false,
+        "name": "snc-library",
+        "display-name": "SNC Library path",
+        "description": "Path to library which provides SNC service",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "use_snc": 1
+        },
+        "data_source_connection_parm": false,
+        "name": "snc-myname",
+        "display-name": "Client DN",
+        "description": "SNC name. Overrides default SNC partner",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "use_snc": 1
+        },
+        "data_source_connection_parm": false,
+        "name": "snc-partner-name",
+        "display-name": "Partner DN",
+        "description": "SNC partner, e.g. p:CN=R3, O=XYZ-INC, C=EN",
+        "data-type": "string",
+        "required": true
+    }, {
+        "conditional_param": {
+            "use_snc": 1
+        },
+        "data_source_connection_parm": false,
+        "name": "snc-qop",
+        "display-name": "Security Level",
+        "description": "SNC level of security, 1 to 9",
+        "data-type": "numeric",
+        "default-value": 1,
+        "required": true,
+        "options": [{
+            "value": 1,
+            "display-name": "Digital signature"
+        }, {
+            "value": 2,
+            "display-name": "Digital signature and encryption"
+        }, {
+            "value": 3,
+            "display-name": "Digital signature, encryption, and user authentication"
+        }, {
+            "value": 8,
+            "display-name": "Default value defined by backend system"
+        }, {
+            "value": 9,
+            "display-name": "Maximum supported value"
+        }]
+    }, {
+        "data_source_connection_parm": false,
+        "name": "page-size-limit",
+        "display-name": "Batch Size Limit",
+        "description": "Maximum Paged Response Size (recommend <= 500)",
+        "data-type": "numeric",
+        "required": true,
+        "default-value": 500
+    }, {
+        "data_source_connection_parm": false,
+        "name": "chunk-request-ttl",
+        "display-name": "Batch Collection Session Timeout Value",
+        "description": "Number of seconds of idle time before a batched collection session is terminated",
+        "data-type": "numeric",
+        "required": true,
+        "default-value": 60
+    }],
+    "ecma-scripts": [],
+    "views": [{
+        "name": "account",
+        "display-name": "Account",
+        "allow-view-parms-test": true,
+        "allow-collection-test": true,
+        "collection-required": true,
+        "collect": true,
+        "view-parms": [{
+            "name": "search-class",
+            "display-name": "SAP Object Class Name",
+            "description": "SAP Object Class Name",
+            "data-type": "string",
+            "default-value": "US",
+            "required": true,
+            "hidden": true
+        }, {
+            "name": "account",
+            "display-name": "Account Collection",
+            "description": "SAP User Accounts",
+            "data-type": "string",
+            "default-value": "ACCOUNT",
+            "required": true,
+            "hidden": true
+        }],
+        "input-transforms": [],
+        "schema-map-filter": {
+            "generic-map": [{
+                "view-name": "accountId",
+                "app-name": "USERNAME:BAPIBNAME",
+                "required": true,
+                "read-only": true
+            }, {
+                "view-name": "name",
+                "app-name": "ADDRESS:FULLNAME",
+                "required": false,
+                "read-only": true
+            }, {
+                "view-name": "description",
+                "app-name": "description",
+                "required": false,
+                "read-only": true
+            }, {
+                "view-name": "disabled",
+                "app-name": "ISLOCKED",
+                "required": false,
+                "read-only": true
+            }, {
+                "view-name": "privileged",
+                "app-name": "privileged",
+                "required": false,
+                "read-only": true
+            }, {
+                "view-name": "aliases",
+                "app-name": "USERNAME:BAPIBNAME",
+                "required": false,
+                "read-only": true
+            }, {
+                "view-name": "connAcctId",
+                "app-name": "USERNAME:BAPIBNAME",
+                "required": false,
+                "read-only": true
+            }]
+        }
+    }]
+}

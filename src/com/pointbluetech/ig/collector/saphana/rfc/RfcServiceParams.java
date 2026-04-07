@@ -45,7 +45,7 @@ public class RfcServiceParams {
     private String sncMyName;
     private String sncPartnerName;
     private int sncQop;
-    private String assignmentMode;
+    private int assignmentMode;
 
     public RfcServiceParams(JSONObject jsonRequest) throws DaaSException {
         LOGGER.debug("RfcServiceParams: " + jsonRequest.toString());
@@ -59,7 +59,7 @@ public class RfcServiceParams {
         this.language = CommonImpl.validateServiceParamString(jsonRequest, LANG_PARAM);
         LOGGER.debug("language: " + language);
 
-        this.connectionType = CommonImpl.getServiceParamString(jsonRequest, CONNECTION_TYPE_PARAM, "");
+        this.connectionType = CommonImpl.getServiceParamString(jsonRequest, CONNECTION_TYPE_PARAM, "APPServer");
         LOGGER.debug("connectionType: " + connectionType);
 
         if (isMessageServerConnection()) {
@@ -91,8 +91,8 @@ public class RfcServiceParams {
             this.sncQop = CommonImpl.validateServiceParamInt(jsonRequest, SNC_QOP_PARAM).intValue();
         }
 
-        // Assignment collection mode: "rfc_read_table" (default) or "bapi_per_user"
-        this.assignmentMode = CommonImpl.getServiceParamString(jsonRequest, ASSIGNMENT_MODE_PARAM, "rfc_read_table");
+        // Assignment collection mode: 0 = rfc_read_table (default), 1 = bapi_per_user
+        this.assignmentMode = CommonImpl.getServiceParamInt(jsonRequest, ASSIGNMENT_MODE_PARAM, 0);
         LOGGER.debug("assignmentMode: " + assignmentMode);
     }
 
@@ -136,6 +136,6 @@ public class RfcServiceParams {
     public String getSearchClass() { return searchClass; }
     public int getPageSizeLimit() { return pageSizeLimit; }
     public String getLanguage() { return language; }
-    public String getAssignmentMode() { return assignmentMode; }
+    public int getAssignmentMode() { return assignmentMode; }
     public int getClient() { return client; }
 }
