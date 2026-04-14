@@ -116,20 +116,6 @@ public class BapiUserReader {
             user.put("MODDATE", lastMod.getString("MODDATE"));
             user.put("MODTIME", lastMod.getString("MODTIME"));
 
-            // Phone numbers from ADDTEL table
-            JCoTable addTel = function.getTableParameterList().getTable("ADDTEL");
-            for (int i = 0; i < addTel.getNumRows(); i++) {
-                addTel.setRow(i);
-                String rUser = addTel.getString("R_3_USER");
-                String consnr = addTel.getString("CONSNR");
-                String telNumber = addTel.getString("TELEPHONE");
-                if ("3".equals(consnr)) {
-                    user.put("mobilePhone", telNumber);
-                } else if ("1".equals(consnr)) {
-                    user.put("officePhone", telNumber);
-                }
-            }
-
             return user;
         } catch (JSONException e) {
             throw new DaaSException("Error building user detail JSON for " + username + ": " + e.getMessage());
@@ -158,9 +144,9 @@ public class BapiUserReader {
                 agTable.setRow(i);
                 JSONObject assignment = new JSONObject();
                 assignment.put("holderLink", username);
-                assignment.put("permissionId", agTable.getString("AGR_NAME"));
-                assignment.put("startTime", agTable.getString("FROM_DAT"));
-                assignment.put("endTime", agTable.getString("TO_DAT"));
+                assignment.put("permissionId", "ROLE:" + agTable.getString("AGR_NAME"));
+                assignment.put("startTime", getDateInMs(agTable.getString("FROM_DAT")));
+                assignment.put("endTime", getDateInMs(agTable.getString("TO_DAT")));
                 assignment.put("orgFlag", agTable.getString("ORG_FLAG"));
                 assignments.add(assignment);
             }
@@ -197,6 +183,19 @@ public class BapiUserReader {
         }
 
         return assignments;
+    }
+
+    private static String getDateInMs(String sapDate) {
+        if (sapDate == null || sapDate.isEmpty() || "00000000".equals(sapDate)) return "";
+        try {
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyyMMdd");
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            java.util.Date date = sdf.parse(sapDate);
+            return String.valueOf(date.getTime());
+        } catch (java.text.ParseException e) {
+            LOGGER.debug("Could not parse SAP date: " + sapDate);
+            return sapDate;
+        }
     }
 
     private static String mapUserType(String ustyp) {

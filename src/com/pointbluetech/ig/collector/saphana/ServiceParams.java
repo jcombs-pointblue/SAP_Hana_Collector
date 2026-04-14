@@ -31,7 +31,7 @@ public class ServiceParams {
     private int readTimeout;
 
     public ServiceParams(JSONObject jsonRequest) throws DaaSException {
-        LOGGER.debug("Service Params: " + jsonRequest.toString());
+        LOGGER.debug("ServiceParams: parsing configuration");
 
         // search-class comes from view-parms at collection time, not from service-parms
         this.searchClass = CommonImpl.getServiceParamString(jsonRequest, SEARCH_CLASS, null);

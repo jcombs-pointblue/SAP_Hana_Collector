@@ -75,10 +75,14 @@ public class CollectionService implements IDaaSService, IDataSourceService {
     public JSONObject executeJSONChunkRequest(JSONObject jsonRequest, String token, int chunkSize) throws DaaSException {
         String newToken = token;
 
-        try {
-            LOGGER.debug(jsonRequest.toString(2));
-        } catch (JSONException je) {
-            throw new DaaSException(je, CommonImpl.TYPE_DAAS_GENERAL);
+        if (LOGGER.isDebugEnabled()) {
+            try {
+                JSONObject sanitized = new JSONObject(jsonRequest.toString());
+                sanitized.remove(CommonImpl.DAAS_AUTH_ATTR);
+                LOGGER.debug(sanitized.toString(2));
+            } catch (JSONException je) {
+                LOGGER.debug("Unable to log request");
+            }
         }
 
         try {

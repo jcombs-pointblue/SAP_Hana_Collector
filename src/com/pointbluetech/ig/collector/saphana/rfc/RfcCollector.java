@@ -87,28 +87,41 @@ public class RfcCollector {
     }
 
     private void fetchAllResults(JSONObject jsonRequest) throws DaaSException {
-        String searchClass = m_serviceParams.getSearchClass();
-
-        // The stock SAP UM template sends "US" as search-class with a separate "account" param
-        // Check for the "account" param to detect account collection
-        String accountParam = jsonRequest.optString("account", "");
-        String assignmentParam = jsonRequest.optString("assignment", "");
-        String hierarchyParam = jsonRequest.optString("hierarchy", "");
-
-        // Determine the effective operation
-        String operation = searchClass;
-        if ("US".equals(searchClass) || "ACCOUNT".equals(accountParam)) {
-            operation = "US_ACCOUNT";
-        } else if (!assignmentParam.isEmpty()) {
-            operation = searchClass + "_ASSIGNMENT";
-        } else if (!hierarchyParam.isEmpty()) {
-            operation = searchClass + "_HIERARCHY";
+        // Read search-class from the jsonRequest (view-parms), NOT from serviceParams.
+        // This matches the stock SAP UM collector's getSearchClass(jsonRequest) behavior.
+        String searchClass = jsonRequest.optString("search-class", "");
+        if (searchClass.isEmpty()) {
+            // Fallback to serviceParams if available (e.g., from test jig)
+            searchClass = m_serviceParams.getSearchClass() != null ? m_serviceParams.getSearchClass() : "";
         }
 
-        LOGGER.debug("Fetching results for search-class: " + searchClass +
-                ", account: " + accountParam +
-                ", assignment: " + assignmentParam +
-                ", hierarchy: " + hierarchyParam +
+        // Check for operation modifier params (hidden view-parms from template)
+        boolean hasHierarchy = jsonRequest.has("hierarchy");
+        boolean hasAssignment = jsonRequest.has("assignment");
+        boolean hasAccount = jsonRequest.has("account");
+        boolean hasIdentity = jsonRequest.has("identity");
+
+        // Build the effective operation by appending the modifier, matching stock behavior:
+        // search-class=ACTIVITYGROUP + hierarchy=HIERARCHY -> ACTIVITYGROUP_HIERARCHY
+        // search-class=ACTIVITYGROUP + assignment=ASSIGNMENT -> ACTIVITYGROUP_ASSIGNMENT
+        // search-class=US + account=ACCOUNT -> US_ACCOUNT
+        // search-class=US + identity=IDENTITY -> US_IDENTITY
+        String operation = searchClass;
+        if (hasHierarchy) {
+            operation = searchClass + "_HIERARCHY";
+        } else if (hasAssignment) {
+            operation = searchClass + "_ASSIGNMENT";
+        } else if (hasIdentity) {
+            operation = searchClass + "_IDENTITY";
+        } else if (hasAccount) {
+            operation = searchClass + "_ACCOUNT";
+        }
+
+        LOGGER.debug("Fetching results — search-class: " + searchClass +
+                ", hierarchy: " + hasHierarchy +
+                ", assignment: " + hasAssignment +
+                ", account: " + hasAccount +
+                ", identity: " + hasIdentity +
                 ", effective operation: " + operation);
 
         m_connMgr = new JCoConnectionManager(
@@ -231,7 +244,7 @@ public class RfcCollector {
                 if (agrName == null || agrName.isEmpty()) continue;
 
                 JSONObject obj = new JSONObject();
-                obj.put("permissionId", agrName);
+                obj.put("permissionId", "ROLE:" + agrName);
                 obj.put("name", agrName);
                 String desc = textMap.get(agrName);
                 if (desc != null) {
@@ -295,15 +308,15 @@ public class RfcCollector {
 
                 JSONObject assignment = new JSONObject();
                 assignment.put("holderLink", uname);
-                assignment.put("permissionId", agrName);
+                assignment.put("permissionId", "ROLE:" + agrName);
 
                 String colFlag = row.get("COL_FLAG");
                 assignment.put("revocable", !"X".equals(colFlag));
 
                 String fromDat = row.get("FROM_DAT");
                 String toDat = row.get("TO_DAT");
-                if (fromDat != null) assignment.put("startTime", fromDat);
-                if (toDat != null) assignment.put("endTime", toDat);
+                if (fromDat != null) assignment.put("startTime", getDateInMs(fromDat));
+                if (toDat != null) assignment.put("endTime", getDateInMs(toDat));
 
                 results.put(assignment);
             }
@@ -350,8 +363,8 @@ public class RfcCollector {
                 if (parent == null || child == null) continue;
 
                 JSONObject mapping = new JSONObject();
-                mapping.put("permissionId", parent);
-                mapping.put("childPermissionId", child);
+                mapping.put("permissionId", "ROLE:" + parent);
+                mapping.put("childPermissionId", "ROLE:" + child);
                 results.put(mapping);
             }
         } catch (JSONException e) {
@@ -504,7 +517,7 @@ public class RfcCollector {
                 seen.add(tcode);
 
                 JSONObject obj = new JSONObject();
-                obj.put("permissionId", tcode);
+                obj.put("permissionId", "TCODE:" + tcode);
                 obj.put("name", tcode);
                 String desc = textMap.get(tcode);
                 if (desc != null) obj.put("description", desc);
@@ -532,8 +545,8 @@ public class RfcCollector {
                 if (parent == null || child == null) continue;
 
                 JSONObject mapping = new JSONObject();
-                mapping.put("parentPermissionId", parent);
-                mapping.put("childPermissionId", child);
+                mapping.put("parentPermissionId", "ROLE:" + parent);
+                mapping.put("childPermissionId", "TCODE:" + child);
                 results.put(mapping);
             }
         } catch (JSONException e) {
@@ -570,7 +583,7 @@ public class RfcCollector {
                 if (grpName == null || grpName.isEmpty()) continue;
 
                 JSONObject obj = new JSONObject();
-                obj.put("permissionId", grpName);
+                obj.put("permissionId", "GROUP:" + grpName);
                 obj.put("name", grpName);
                 String desc = textMap.get(grpName);
                 if (desc != null) obj.put("description", desc);
@@ -600,7 +613,7 @@ public class RfcCollector {
 
                 JSONObject assignment = new JSONObject();
                 assignment.put("holderLink", user);
-                assignment.put("permissionId", grp);
+                assignment.put("permissionId", "GROUP:" + grp);
                 assignment.put("revocable", true);
                 results.put(assignment);
             }
@@ -631,6 +644,23 @@ public class RfcCollector {
     }
 
     // ---- Helpers ----
+
+    /**
+     * Convert SAP date string (YYYYMMDD) to milliseconds since epoch.
+     * Matches stock collector's getDateInMs() behavior.
+     */
+    private static String getDateInMs(String sapDate) {
+        if (sapDate == null || sapDate.isEmpty() || "00000000".equals(sapDate)) return "";
+        try {
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyyMMdd");
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            java.util.Date date = sdf.parse(sapDate);
+            return String.valueOf(date.getTime());
+        } catch (java.text.ParseException e) {
+            LOGGER.debug("Could not parse SAP date: " + sapDate);
+            return sapDate;
+        }
+    }
 
     private String getSapLangFilter(String lang) {
         if (lang == null || lang.isEmpty()) return null;
