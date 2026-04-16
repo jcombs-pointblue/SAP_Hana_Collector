@@ -220,8 +220,8 @@ public class RfcCollector {
             }
         }
 
-        // Read role descriptions from AGR_TEXTS (filtered by language)
-        String langCode = getSapLangFilter(m_serviceParams.getLanguage());
+        // Read role descriptions from AGR_TEXTS (filtered by line 0 and language)
+        String langCode = "LINE EQ 0 AND " + getSapLangFilter("SPRAS", m_serviceParams.getLanguage());
         List<Map<String, String>> texts = RfcTableReader.readTable(
                 m_connMgr, "AGR_TEXTS", langCode, 0, 0,
                 "AGR_NAME", "TEXT");
@@ -376,11 +376,11 @@ public class RfcCollector {
     // ---- Profile Collection ----
 
     private JSONArray collectProfiles() throws DaaSException {
-        // Use BAPI_HELPVALUES_GET to get active single profiles
-        // Then read UST10C for composite profile relationships
+        // Read profile definitions with descriptions in one call.
+        // USR10 has no language column (SPRAS) — PTEXT is not language-dependent.
         List<Map<String, String>> profiles = RfcTableReader.readTable(
                 m_connMgr, "USR10", null, 0, 0,
-                "PROFN", "AKTPS");
+                "PROFN", "AKTPS", "PTEXT");
 
         // Read composite profile relationships to identify composite profiles
         List<Map<String, String>> composites = RfcTableReader.readTable(
@@ -391,19 +391,6 @@ public class RfcCollector {
         for (Map<String, String> comp : composites) {
             String profn = comp.get("PROFN");
             if (profn != null) compositeNames.add(profn);
-        }
-
-        // Read profile descriptions
-        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
-        List<Map<String, String>> texts = RfcTableReader.readTable(
-                m_connMgr, "USR10", langFilter, 0, 0,
-                "PROFN", "PTEXT");
-
-        java.util.Map<String, String> textMap = new java.util.HashMap<>();
-        for (Map<String, String> t : texts) {
-            String profn = t.get("PROFN");
-            String ptext = t.get("PTEXT");
-            if (profn != null && ptext != null) textMap.put(profn, ptext);
         }
 
         JSONArray results = new JSONArray();
@@ -420,8 +407,8 @@ public class RfcCollector {
                 JSONObject obj = new JSONObject();
                 obj.put("permissionId", profn);
                 obj.put("name", profn);
-                String desc = textMap.get(profn);
-                if (desc != null) obj.put("description", desc);
+                String ptext = profile.get("PTEXT");
+                if (ptext != null && !ptext.isEmpty()) obj.put("description", ptext);
                 obj.put("provAttribute", "PROFILES");
                 obj.put("assignable", true);
                 obj.put("type", compositeNames.contains(profn) ? "Composite Profile" : "Single Profile");
@@ -494,8 +481,8 @@ public class RfcCollector {
                 m_connMgr, "AGR_TCODES", null, 0, 0,
                 "AGR_NAME", "TCODE");
 
-        // Get TCode descriptions from TSTCT
-        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
+        // Get TCode descriptions from TSTCT (uses SPRSL for language column)
+        String langFilter = getSapLangFilter("SPRSL", m_serviceParams.getLanguage());
         List<Map<String, String>> texts = RfcTableReader.readTable(
                 m_connMgr, "TSTCT", langFilter, 0, 0,
                 "TCODE", "TTEXT");
@@ -563,8 +550,8 @@ public class RfcCollector {
                 m_connMgr, "USGRP", null, 0, 0,
                 "USERGROUP");
 
-        // USGRPT contains group descriptions
-        String langFilter = getSapLangFilter(m_serviceParams.getLanguage());
+        // USGRPT contains group descriptions (uses SPRSL for language column)
+        String langFilter = getSapLangFilter("SPRSL", m_serviceParams.getLanguage());
         List<Map<String, String>> texts = RfcTableReader.readTable(
                 m_connMgr, "USGRPT", langFilter, 0, 0,
                 "USERGROUP", "TEXT");
@@ -662,7 +649,13 @@ public class RfcCollector {
         }
     }
 
-    private String getSapLangFilter(String lang) {
+    /**
+     * Build a language filter for RFC_READ_TABLE.
+     * @param columnName The language column name in the target table (SPRAS, SPRSL, etc.)
+     * @param lang ISO language code from config
+     * @return Filter string like "SPRAS EQ 'E'" or null if no language
+     */
+    private String getSapLangFilter(String columnName, String lang) {
         if (lang == null || lang.isEmpty()) return null;
         String sapLang = lang.toUpperCase();
         // Map common ISO codes to SAP 1-char language codes
@@ -680,6 +673,6 @@ public class RfcCollector {
                 default: sapLang = sapLang.substring(0, 1); break;
             }
         }
-        return "SPRAS EQ '" + sapLang + "'";
+        return columnName + " EQ '" + sapLang + "'";
     }
 }
