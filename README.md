@@ -4,6 +4,16 @@ A custom DaaS connector for NetIQ / OpenText Identity Governance (IG) that colle
 
 Deployed as a drop-in JAR alongside the stock `daas-sapum-native` connector and registered with IG through paired JSON application templates.
 
+## Why this exists
+
+The stock `daas-sapum-native` collector does not reliably collect permission data from S/4HANA systems. On the HANA-based deployments we tested, `RFC_READ_TABLE` calls against `UST04` and related pool tables either returned empty result sets or failed with `TABLE_WITHOUT_DATA`, causing profile assignments and several permission relationships to be silently dropped during collection.
+
+This collector was written to work around those issues:
+
+- Pool-table reads avoid the DDIC `FIELDS` restriction path that breaks on HANA DDIC (see UST04 note below)
+- Automatic fallback to `/SAPDS/RFC_READ_TABLE` variants when the default module is blocked
+- Permission-side JSON output is kept wire-compatible with the stock collector so the stock permission template can still be used
+
 ## What it collects
 
 | Search class | Source | Notes |
@@ -77,6 +87,12 @@ out/artifacts/sap_hana_collector_jar/sap-hana-collector.jar
 ```
 
 Restart Tomcat. Import the application templates from `APPLICATION_templates/` into the IG catalog.
+
+### SAP JCo runtime dependency
+
+This collector links against `sapjco3.jar` (SAP Java Connector). You do **not** need to provide it separately in normal deployments — the stock `daas-sapum-native` connector ships `sapjco3.jar` in the same `WEB-INF/lib/` directory, and this JAR will pick it up from there.
+
+If you are deploying this collector to an environment where the stock SAP UM connector is not installed, copy `sapjco3.jar` (and the platform-specific native library, e.g. `libsapjco3.so` / `sapjco3.dll`) from SAP into `WEB-INF/lib/` as well. SAP's JCo license prohibits redistribution, so it is not bundled here.
 
 ## Releases
 
