@@ -13,31 +13,42 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads SAP ABAP tables via RFC_READ_TABLE.
+ * Reads SAP ABAP tables via RFC_READ_TABLE with automatic fallback
+ * to alternative function modules if the primary is unavailable.
  * <p>
- * Handles the 512-byte row width limitation by only requesting
- * specific fields needed for each collection type.
+ * Tries in order:
+ * 1. RFC_READ_TABLE (standard, available on all SAP systems)
+ * 2. /SAPDS/RFC_READ_TABLE (SAP DataServices variant, no 512-byte limit)
+ * 3. /SAPDS/RFC_READ_TABLE2 (extended DataServices variant)
+ * <p>
+ * Once a working function module is found, it is cached for the
+ * lifetime of the JVM to avoid repeated fallback attempts.
  */
 public class RfcTableReader {
 
     static final Logger LOGGER = LoggerFactory.getLogger(RfcTableReader.class.getName());
 
-    private static final String RFC_READ_TABLE = "RFC_READ_TABLE";
+    private static final String[] FUNCTION_CANDIDATES = {
+            "RFC_READ_TABLE",
+            "/SAPDS/RFC_READ_TABLE",
+            "/SAPDS/RFC_READ_TABLE2"
+    };
+
+    // Cache the working function module name once discovered
+    private static volatile String resolvedFunction = null;
 
     /**
-     * Read rows from an SAP table via RFC_READ_TABLE.
-     *
-     * @param connMgr   Active JCo connection manager
-     * @param tableName SAP table name (e.g., "AGR_DEFINE", "AGR_USERS")
-     * @param filter    WHERE clause (without the word "WHERE"), or null for no filter
-     * @param rowSkips  Number of rows to skip (for pagination), 0 for start
-     * @param rowCount  Max rows to return, 0 for unlimited
-     * @return List of maps, one per row, keyed by field name
-     */
-    /**
      * Read rows from an SAP table, requesting only specific fields.
-     * This avoids the 512-byte DATA_BUFFER_EXCEEDED error by keeping
-     * the combined field width under the limit.
+     * Automatically falls back to alternative function modules if
+     * RFC_READ_TABLE is not available.
+     *
+     * @param connMgr    Active JCo connection manager
+     * @param tableName  SAP table name (e.g., "AGR_DEFINE", "AGR_USERS")
+     * @param filter     WHERE clause (without "WHERE"), or null
+     * @param rowSkips   Rows to skip (pagination), 0 for start
+     * @param rowCount   Max rows to return, 0 for unlimited
+     * @param fieldNames Fields to request (restricts to avoid 512-byte limit)
+     * @return List of maps, one per row, keyed by field name
      */
     public static List<Map<String, String>> readTable(JCoConnectionManager connMgr,
                                                        String tableName,
@@ -45,11 +56,57 @@ public class RfcTableReader {
                                                        int rowSkips,
                                                        int rowCount,
                                                        String... fieldNames) throws DaaSException {
-        LOGGER.debug("RFC_READ_TABLE: " + tableName +
+        // If we already know which function works, use it directly
+        if (resolvedFunction != null) {
+            return executeReadTable(connMgr, resolvedFunction, tableName, filter, rowSkips, rowCount, fieldNames);
+        }
+
+        // Try each candidate until one works
+        DaaSException lastError = null;
+        for (String functionName : FUNCTION_CANDIDATES) {
+            try {
+                LOGGER.debug("Trying function module: " + functionName);
+                List<Map<String, String>> results = executeReadTable(
+                        connMgr, functionName, tableName, filter, rowSkips, rowCount, fieldNames);
+                // Success — cache this function for future calls
+                resolvedFunction = functionName;
+                LOGGER.info("Using function module: " + functionName);
+                return results;
+            } catch (DaaSException e) {
+                String msg = e.getMessage() != null ? e.getMessage() : "";
+                // Only fall through on function-not-found or authorization errors
+                if (msg.contains("not found") || msg.contains("not authorized") ||
+                        msg.contains("JCO_ERROR_FUNCTION_NOT_FOUND") ||
+                        msg.contains("NOT_AUTHORIZED") ||
+                        msg.contains("FU_NOT_FOUND")) {
+                    LOGGER.debug(functionName + " not available: " + msg);
+                    lastError = e;
+                } else {
+                    // Real error (table issue, data issue) — don't try alternatives
+                    throw e;
+                }
+            }
+        }
+
+        throw new DaaSException("No working RFC_READ_TABLE function module found. Last error: " +
+                (lastError != null ? lastError.getMessage() : "unknown"));
+    }
+
+    /**
+     * Execute a specific function module to read an SAP table.
+     */
+    private static List<Map<String, String>> executeReadTable(JCoConnectionManager connMgr,
+                                                               String functionName,
+                                                               String tableName,
+                                                               String filter,
+                                                               int rowSkips,
+                                                               int rowCount,
+                                                               String... fieldNames) throws DaaSException {
+        LOGGER.debug(functionName + ": " + tableName +
                 " (skip=" + rowSkips + ", count=" + rowCount +
                 ", filter=" + (filter != null ? filter : "none") + ")");
 
-        JCoFunction function = connMgr.createFunction(RFC_READ_TABLE);
+        JCoFunction function = connMgr.createFunction(functionName);
 
         JCoParameterList importParams = function.getImportParameterList();
         importParams.setValue("QUERY_TABLE", tableName);
@@ -90,15 +147,14 @@ public class RfcTableReader {
         JCoTable fields = tableParams.getTable("FIELDS");
         JCoTable data = tableParams.getTable("DATA");
 
-        return parseResults(fields, data);
+        return parseResults(functionName, fields, data);
     }
 
     /**
-     * Parse the FIELDS and DATA tables from RFC_READ_TABLE into a list of maps.
-     * DATA returns rows as fixed-width strings that must be split by field offsets.
+     * Parse the FIELDS and DATA tables into a list of maps.
+     * DATA returns rows as fixed-width strings split by field offsets.
      */
-    private static List<Map<String, String>> parseResults(JCoTable fields, JCoTable data) {
-        // Build field metadata: name, offset, length
+    private static List<Map<String, String>> parseResults(String functionName, JCoTable fields, JCoTable data) {
         List<FieldMeta> fieldMetas = new ArrayList<>();
         for (int i = 0; i < fields.getNumRows(); i++) {
             fields.setRow(i);
@@ -109,7 +165,6 @@ public class RfcTableReader {
             LOGGER.trace("Field: " + name + " offset=" + offset + " length=" + length);
         }
 
-        // Parse each data row
         List<Map<String, String>> results = new ArrayList<>();
         for (int i = 0; i < data.getNumRows(); i++) {
             data.setRow(i);
@@ -130,7 +185,7 @@ public class RfcTableReader {
             results.add(row);
         }
 
-        LOGGER.debug("RFC_READ_TABLE returned " + results.size() + " rows");
+        LOGGER.debug(functionName + " returned " + results.size() + " rows");
         return results;
     }
 

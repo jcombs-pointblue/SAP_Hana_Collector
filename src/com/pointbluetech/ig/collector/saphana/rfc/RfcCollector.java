@@ -376,11 +376,12 @@ public class RfcCollector {
     // ---- Profile Collection ----
 
     private JSONArray collectProfiles() throws DaaSException {
-        // Read profile definitions with descriptions in one call.
-        // USR10 has no language column (SPRAS) — PTEXT is not language-dependent.
+        // USR10 only has PROFN, AKTPS, TYP — no text/description field.
+        // Profile descriptions would require BAPI_HELPVALUES_GET which the
+        // stock collector uses, but the profile name is sufficient for IG.
         List<Map<String, String>> profiles = RfcTableReader.readTable(
                 m_connMgr, "USR10", null, 0, 0,
-                "PROFN", "AKTPS", "PTEXT");
+                "PROFN", "AKTPS");
 
         // Read composite profile relationships to identify composite profiles
         List<Map<String, String>> composites = RfcTableReader.readTable(
@@ -407,8 +408,6 @@ public class RfcCollector {
                 JSONObject obj = new JSONObject();
                 obj.put("permissionId", profn);
                 obj.put("name", profn);
-                String ptext = profile.get("PTEXT");
-                if (ptext != null && !ptext.isEmpty()) obj.put("description", ptext);
                 obj.put("provAttribute", "PROFILES");
                 obj.put("assignable", true);
                 obj.put("type", compositeNames.contains(profn) ? "Composite Profile" : "Single Profile");
@@ -421,12 +420,12 @@ public class RfcCollector {
     }
 
     private JSONArray collectProfileAssignments() throws DaaSException {
-        // UST04 table maps users to profiles
+        // UST04 lists users that have profile assignments. Don't restrict FIELDS —
+        // DDIC field lookup on this pool table can raise TABLE_WITHOUT_DATA on some
+        // systems. Stock SAP UM collector reads the full row and uses only BNAME.
         List<Map<String, String>> rows = RfcTableReader.readTable(
-                m_connMgr, "UST04", null, 0, 0,
-                "BNAME", "PROFN");
+                m_connMgr, "UST04", null, 0, 0);
 
-        // Deduplicate users then get their PROFILES via BAPI_USER_GET_DETAIL
         java.util.Set<String> userSet = new java.util.LinkedHashSet<>();
         for (Map<String, String> row : rows) {
             String bname = row.get("BNAME");
@@ -436,8 +435,7 @@ public class RfcCollector {
         JSONArray results = new JSONArray();
         try {
             for (String username : userSet) {
-                List<JSONObject> profileAssignments = BapiUserReader.getUserProfiles(m_connMgr, username);
-                for (JSONObject assignment : profileAssignments) {
+                for (JSONObject assignment : BapiUserReader.getUserProfiles(m_connMgr, username)) {
                     results.put(assignment);
                 }
             }
