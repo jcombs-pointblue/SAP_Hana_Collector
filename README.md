@@ -81,3 +81,7 @@ Restart Tomcat. Import the application templates from `APPLICATION_templates/` i
 ## Releases
 
 See [GitHub releases](https://github.com/jcombs-pointblue/SAP_Hana_Collector/releases) for prebuilt JARs.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
