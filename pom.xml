@@ -6,7 +6,7 @@
 
     <groupId>com.pointbluetech.ig.collector</groupId>
     <artifactId>sap-hana-collector</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <packaging>jar</packaging>
 
     <name>SAP HANA Collector</name>

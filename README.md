@@ -36,7 +36,7 @@ Our permission, assignment, hierarchy, TCode, and user-group JSON output matches
 See [`ANALYSIS-stock-vs-custom-collector.md`](ANALYSIS-stock-vs-custom-collector.md) for the full field-by-field comparison.
 
 ### Different account JSON keys
-The stock collector emits structure-prefixed keys derived from the template's `app-name` values (e.g., `USERNAME:BAPIBNAME`, `ADDRESS:FULLNAME`, `ISLOCKED`). We emit flat keys (`USERNAME`, `FULLNAME`, `LOCKED`) plus extra fields (`FIRSTNAME`, `LASTNAME`, `E_MAIL`, `DEPARTMENT`, `GLTGV`, `GLTGB`, `USTYP`, `userTypeName`, `LANGU`, `MODDATE`, `MODTIME`).
+The stock collector emits structure-prefixed keys derived from the template's `app-name` values (e.g., `USERNAME:BAPIBNAME`, `ADDRESS:FULLNAME`, `ISLOCKED`). We emit flat keys (`USERNAME`, `FULLNAME`, `LOCKED`) plus extra fields (`FIRSTNAME`, `LASTNAME`, `E_MAIL`, `DEPARTMENT`, `GLTGV`, `GLTGB`, `CLASS`, `USTYP`, `userTypeName`, `LANGU`, `MODDATE`, `MODTIME`).
 
 **Consequence**: the paired account template in [`APPLICATION_templates/SAP-User-Management-Account.json`](APPLICATION_templates/SAP-User-Management-Account.json) is required — the stock account template will not work.
 

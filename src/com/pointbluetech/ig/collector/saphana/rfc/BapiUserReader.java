@@ -95,6 +95,7 @@ public class BapiUserReader {
             com.sap.conn.jco.JCoStructure logonData = exportParams.getStructure("LOGONDATA");
             user.put("GLTGV", logonData.getString("GLTGV")); // Valid from
             user.put("GLTGB", logonData.getString("GLTGB")); // Valid to
+            user.put("CLASS", logonData.getString("CLASS")); // User group for authorization check (SU01 Logon Data tab)
             String ustyp = logonData.getString("USTYP");
             user.put("USTYP", ustyp);
             user.put("userTypeName", mapUserType(ustyp));
